@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Brunei Cuisine — Restaurant Simulator</title>
+<style>
+:root{--gold:#e7b85c;--ink:#17211d;--panel:rgba(13,22,19,.88);--cream:#fff3dc}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18211d;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:white;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:env(safe-area-inset-top,10px);left:10px;right:10px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.pill{background:var(--panel);border:1px solid #ffffff24;border-radius:14px;padding:9px 12px;font-weight:700;box-shadow:0 4px 18px #0005}
+#money{color:#9ff0b2}#objective{max-width:58%;font-size:12px;color:#fff0cc}
+#hint{position:absolute;top:76px;left:50%;transform:translateX(-50%);background:#101a16dd;border:1px solid #e7b85c88;padding:8px 13px;border-radius:12px;font-size:12px;text-align:center;max-width:85%;display:none}
+#bottom{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);display:flex;justify-content:space-between;align-items:end;gap:10px}
+#lookzone{position:absolute;right:0;top:100px;bottom:155px;width:52%;pointer-events:auto;touch-action:none;z-index:1;background:linear-gradient(90deg,transparent,rgba(255,255,255,.025));border-left:1px solid #ffffff10}
+#looklabel{position:absolute;right:18px;bottom:170px;color:#ffffff80;font-size:11px;pointer-events:none}
+#stick{width:126px;height:126px;border-radius:50%;background:#ffffff20;border:2px solid #ffffff55;position:relative;pointer-events:auto;touch-action:none}
+#nub{position:absolute;width:48px;height:48px;border-radius:50%;background:#f3d18a;left:37px;top:37px;box-shadow:0 3px 10px #0007}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:62%;pointer-events:auto}
+button{border:0;border-radius:13px;background:var(--gold);color:#18211d;font-weight:800;padding:13px 14px;font-size:13px;box-shadow:0 4px 12px #0005}
+button.secondary{background:#20342b;color:#fff;border:1px solid #ffffff40}
+button:disabled{opacity:.42}
+#toast{position:absolute;bottom:155px;left:50%;transform:translateX(-50%);background:#101a16ed;border:1px solid #ffffff33;border-radius:12px;padding:10px 14px;font-size:13px;display:none;max-width:85%;text-align:center}
+#start{position:fixed;inset:0;background:linear-gradient(#101b17dd,#101b17f5),radial-gradient(ellipse at center,#526b50,#101b17);display:flex;align-items:center;justify-content:center;padding:22px;z-index:5}
+.card{max-width:430px;background:#17251f;border:1px solid #d8b66c66;border-radius:22px;padding:24px;box-shadow:0 20px 70px #0009}
+.card h1{margin:0 0 8px;color:#f3d18a;font-size:27px}.card p{line-height:1.5;color:#d9e2d9}.card button{width:100%;margin-top:10px;font-size:16px}
+#help{font-size:12px;color:#b9c9bd;margin-top:12px}
+#panel{display:none;position:fixed;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,440px);max-height:78vh;overflow:auto;background:#17251ff5;border:1px solid #d8b66c88;border-radius:20px;padding:18px;box-shadow:0 20px 70px #000b;pointer-events:auto}
+#panel h2{color:#f3d18a;margin:0 0 10px}#panel p{color:#d8e2d9;font-size:13px;line-height:1.4}
+#panel .item{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid #ffffff20;padding:10px 0;font-size:13px}
+#panel .item button{padding:9px 11px;white-space:nowrap}#closePanel{float:right;background:#30463a;color:white}
+#dialogue{position:fixed;z-index:3;left:50%;bottom:190px;transform:translateX(-50%);max-width:88vw;background:#fff8e9;color:#25231d;border:2px solid #bd9452;border-radius:16px;padding:12px 16px;font-weight:750;font-size:14px;display:none;box-shadow:0 6px 22px #0008;text-align:center}
+#dialogue small{display:block;color:#796344;font-size:10px;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px}
+@media(min-width:700px){#stick{width:145px;height:145px}#nub{left:46px;top:46px}.actions{max-width:430px}}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div class="top">
+  <div class="pill">🇧🇳 Brunei Cuisine</div>
+  <div class="pill" id="money">BND $50.00</div>
+  <div class="pill" id="objective">Order: Ambuyat set</div>
+ </div>
+ <div id="hint"></div><div id="toast"></div><div id="dialogue"><small>Customer</small><span id="dialogueText"></span></div><div id="panel"><button id="closePanel">Close</button><h2 id="panelTitle">Restaurant</h2><div id="panelBody"></div></div><div id="lookzone"></div><div id="looklabel">DRAG RIGHT SIDE TO LOOK</div>
+ <div id="bottom">
+  <div id="stick"><div id="nub"></div></div>
+  <div class="actions">
+   <button class="secondary" id="look">Look</button>
+   <button id="interact">Interact</button>
+   <button class="secondary" id="menu">Menu</button><button class="secondary" id="upgrade">Upgrade</button>
+  </div>
+ </div>
+</div>
+<div id="start"><div class="card">
+ <h1>Brunei Cuisine</h1>
+ <p><b>Restaurant Simulator · V2</b></p>
+ <p>Start with a small Bruneian warung. Serve local dishes, talk with customers in Bahasa Brunei, earn BND and gradually expand and upgrade your restaurant.</p>
+ <button id="play">Open Restaurant</button>
+ <div id="help">Mobile: use the LEFT joystick to move and drag the RIGHT side to look around. PC: WASD + mouse. Walk near the counter, kitchen or customer and tap Interact.</div>
+ </div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb5ae);scene.fog=new THREE.Fog(0x9bb5ae,18,42);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,100);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xfff1d6,0x52665a,2.0));
+const sun=new THREE.DirectionalLight(0xffe3b0,2.4);sun.position.set(-5,10,7);sun.castShadow=true;scene.add(sun);
+const mat=(c,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const wood=mat(0x8a5936),darkwood=mat(0x543523),cream=mat(0xe8d8b5),green=mat(0x315844),tile=mat(0xc7b99d),metal=mat(0x78817d,.35),gold=mat(0xc99a4b),white=mat(0xf3eee3),red=mat(0x9e3d28);
+function box(w,h,d,m,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function cyl(rt,rb,h,m,x,y,z,seg=24){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+box(18,.25,18,tile,0,-.15,0);box(18,.25,.25,darkwood,0,3.1,-9);box(18,.25,.25,darkwood,0,3.1,9);box(.25,3,18,darkwood,-9,1.5,0);box(.25,3,18,darkwood,9,1.5,0);
+box(18,.2,.2,wood,0,2.9,-8.8);box(18,.2,.2,wood,0,2.9,8.8);
+for(let x=-6;x<=6;x+=3){box(.12,2.8,.12,wood,x,1.35,-8.85);box(.12,2.8,.12,wood,x,1.35,8.85)}
+// decorative wall panels
+for(let x=-7;x<=7;x+=2.8){box(1.9,1.1,.08,green,x,1.85,-8.82);box(1.5,.06,.1,gold,x,2.35,-8.75)}
+// front counter + cashier
+box(5,1.05,.9,darkwood,0,.55,-5.8);box(5.1,.12,1,wood,0,1.12,-5.8);box(1.1,.7,.08,gold,0,.65,-5.32);
+box(.65,.4,.45,metal,1.8,1.35,-5.75);box(.5,.05,.3,green,1.8,1.58,-5.75);
+// kitchen back right
+box(4,.9,1,metal,5, .45,-7.1);box(4,.12,1.05,darkwood,5,.95,-7.1);
+for(let x=3.7;x<6.7;x+=1.5){box(.9,.08,.7,mat(0x292d2b),x,1.02,-7.1);cyl(.23,.23,.08,metal,x,1.1,-7.1)}
+box(1.3,1.8,.12,green,7.8,1.4,-8.7);box(1.1,.1,.12,gold,7.8,2.2,-8.6);
+// door/opening
+box(2.1,2.4,.15,darkwood,-7.8,1.2,0);box(1.8,2.2,.08,mat(0x476c5b),-7.8,1.2,.1);
+// tables
+function table(x,z){cyl(.12,.12,.85,darkwood,x,.43,z);cyl(.9,.9,.12,wood,x,.9,z);cyl(.78,.78,.035,cream,x,.98,z);for(let a=0;a<4;a++){let ang=a*Math.PI/2;box(.12,.85,.12,darkwood,x+Math.cos(ang)*.62,.43,z+Math.sin(ang)*.62)}}
+function chair(x,z,rot=0){let g=new THREE.Group();let seat=new THREE.Mesh(new THREE.BoxGeometry(.7,.12,.7),wood);seat.position.y=.55;g.add(seat);let back=new THREE.Mesh(new THREE.BoxGeometry(.7,.9,.12),darkwood);back.position.set(0,1,-.3);g.add(back);for(let dx of [-.28,.28])for(let dz of [-.28,.28]){let leg=new THREE.Mesh(new THREE.BoxGeometry(.09,.55,.09),darkwood);leg.position.set(dx,.27,dz);g.add(leg)}g.position.set(x,0,z);g.rotation.y=rot;scene.add(g)}
+table(-4,1);chair(-5.2,1);chair(-2.8,1,Math.PI);chair(-4,-.2,Math.PI/2);
+table(1,2);chair(-.2,2);chair(2.2,2,Math.PI);chair(1,.8,Math.PI/2);
+table(5,2);chair(3.8,2);chair(6.2,2,Math.PI);
+// plants and lights
+function plant(x,z){cyl(.35,.4,.45,darkwood,x,.22,z);for(let i=0;i<5;i++){let leaf=new THREE.Mesh(new THREE.ConeGeometry(.12,.8,7),green);leaf.position.set(x+(Math.random()-.5)*.35,.85,z+(Math.random()-.5)*.35);leaf.rotation.z=(Math.random()-.5)*.8;scene.add(leaf)}}
+plant(-7,6);plant(7,6);plant(-7,-5);
+// customer character
+function person(x,z,shirt){cyl(.22,.22,.8,mat(shirt),x,.95,z);let head=new THREE.Mesh(new THREE.SphereGeometry(.23,16,12),mat(0x9b694a));head.position.set(x,1.55,z);scene.add(head);cyl(.25,.25,.12,darkwood,x,1.76,z);return {x,z}}
+const customer=person(1.1,2,0x385e88);
+// plates / ambuyat set display at kitchen counter
+function plate(x,y,z){cyl(.52,.52,.08,white,x,y,z);cyl(.43,.43,.035,mat(0xd8c7a4),x,y+.05,z);cyl(.16,.16,.16,mat(0xe8d8c0),x,y+.14,z);cyl(.055,.055,.13,white,x,y+.25,z);cyl(.11,.11,.05,red,x-.29,y+.08,z+.22);cyl(.1,.1,.05,green,x+.28,y+.08,z+.2);cyl(.12,.12,.05,gold,x+.27,y+.08,z-.22)}
+plate(4.2,1.1,-6.8);
+// Food platter held in front of the player after preparation
+const carried=new THREE.Group();const tray=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.07,32),white);tray.position.y=-.48;carried.add(tray);const foodBase=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.035,32),mat(0xd8c7a4));foodBase.position.set(0,-.43,0);carried.add(foodBase);
+const amb=new THREE.Mesh(new THREE.SphereGeometry(.18,18,12),mat(0xf0e4c7));amb.scale.set(1,.55,1);amb.position.set(0,-.32,0);carried.add(amb);
+for(const [x,z,c] of [[-.28,.18,0x9e3d28],[.28,.18,0x315844],[.27,-.2,0xc99a4b],[-.28,-.2,0xeee2c7]]){const side=new THREE.Mesh(new THREE.SphereGeometry(.12,14,10),mat(c));side.scale.y=.55;side.position.set(x,-.4,z);carried.add(side)}
+carried.position.set(.48,-.35,-.85);carried.visible=false;camera.add(carried);scene.add(camera);
+camera.position.set(0,1.65,6.5);let yaw=0,pitch=0;let started=false,stage=0,money=50,move={x:0,y:0};const clock=new THREE.Clock();
+const $=id=>document.getElementById(id);function toast(t){$('toast').textContent=t;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2400)}
+function objective(){let a=['Order: Ambuyat set — speak to the customer','Prepare: go to the kitchen counter','Serve: return to the customer','Great job! You earned BND $12. Start another order from the customer'];$('objective').textContent=a[Math.min(stage,3)];$('money').textContent='BND $'+money.toFixed(2)}
+function near(x,z,dist=2.5){return Math.hypot(camera.position.x-x,camera.position.z-z)<dist}
+function interact(){if(!started)return;if(stage===0&&near(1.1,2,3.2)){stage=1;say('Kan order '+dishes[selectedDish][0].toLowerCase());toast('Order received. Head to the kitchen!')}else if(stage===1&&near(5,-7,3.2)){stage=2;carried.visible=true;say('Lama lagi kah makanannya, Mnyamal ku karang');toast('Food prepared! The serving tray is visible in your hands. Take it to the customer.')}else if(stage===2&&near(1.1,2,3.2)){stage=3;carried.visible=false;let earned=dishes[selectedDish][1];money+=earned;say('Satidi Ani baru Nyaman makanan sini!');toast('You served the order! +BND $'+earned.toFixed(2));}else if(stage===3&&near(1.1,2,3.2)){stage=0;say('Terima kasih, gaji bulan dpn lagi kemari');toast('Ready for the next customer.')}else{toast('Move closer to the customer or kitchen counter.')}objective()}
+$('interact').onclick=interact;
+const dishes=[['Ambuyat satu set',8.00],['Nasi Katok',1.50],['Nasi Lemak',3.50],['Kelupis set',3.00],['Pais Daging',5.00],['Hati Buyah',4.50],['Kuih-muih set',2.00],['Teh Tarik',1.50],['Kopi',1.50],['Sirap',1.00]];
+let selectedDish=0, upgrades={tables:0,lamps:0,kitchen:0,space:0}, customerMood='neutral';
+function say(t){$('dialogueText').textContent=t;$('dialogue').style.display='block';clearTimeout(window.dialogueTimer);window.dialogueTimer=setTimeout(()=>$('dialogue').style.display='none',4200)}
+function showPanel(title,html){$('panelTitle').textContent=title;$('panelBody').innerHTML=html;$('panel').style.display='block'}
+$('closePanel').onclick=()=>$('panel').style.display='none';
+$('menu').onclick=()=>showPanel('🇧🇳 Brunei Cuisine — Menu',dishes.map((d,i)=>`<div class="item"><span>${d[0]}<br><b>BND ${d[1].toFixed(2)}</b></span><button onclick="window.chooseDish(${i})">${i===selectedDish?'Selected':'Choose'}</button></div>`).join('')+'<p>Choose the dish you want to sell. Prices are suggested game prices.</p>');
+window.chooseDish=i=>{selectedDish=i;$('objective').textContent='Order: '+dishes[i][0];$('panel').style.display='none';toast('Menu selection: '+dishes[i][0]);};
+$('upgrade').onclick=()=>showPanel('Restaurant upgrades',[
+['Extra tables','Add more seating','tables',35],['Warm pendant lamps','Improve the dining atmosphere','lamps',25],['Better kitchen counter','Improve your kitchen','kitchen',45],['Expand dining area','Make your warung larger','space',100]
+].map(a=>`<div class="item"><span><b>${a[0]}</b><br>${a[1]} · BND ${a[3]}</span><button onclick="window.buyUpgrade('${a[2]}',${a[3]})">Upgrade</button></div>`).join('')+`<p>Balance: BND ${money.toFixed(2)}. Upgrades are purchased individually.</p>`);
+window.buyUpgrade=(key,cost)=>{if(money<cost){toast('Inda cukup duit!');return}money-=cost;upgrades[key]++;$('money').textContent='BND $'+money.toFixed(2);toast('Upgrade purchased! '+key+' level '+upgrades[key]);if(key==='tables'){table(-4,5);chair(-5.2,5);chair(-2.8,5,Math.PI)}if(key==='lamps'){cyl(.12,.12,.08,gold,0,2.8,0);cyl(.42,.42,.04,mat(0xffe4a0),0,2.72,0)}if(key==='kitchen'){box(1.2,.12,1,metal,6,1.1,-7.1)}if(key==='space'){box(4,.2,6,tile,0,-.16,11);box(4,.2,.2,darkwood,0,2.8,14);toast('Dining area expanded!')}$('panel').style.display='none';};
+$('look').onclick=()=>toast('Drag the RIGHT side of the screen to look around.');
+$('play').onclick=()=>{$('start').style.display='none';started=true;objective();say('Assalamualaikum, ramai jua orang hari ani, gaji sudah kah?');toast('Welcome! Walk to the customer and tap Interact.')};
+let dragging=false,lastX=0,lastY=0;const lookzone=$('lookzone');lookzone.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;lookzone.setPointerCapture(e.pointerId)});lookzone.addEventListener('pointermove',e=>{if(dragging&&started){let dx=e.clientX-lastX,dy=e.clientY-lastY;yaw-=dx*.005;pitch=Math.max(-.65,Math.min(.65,pitch-dy*.004));lastX=e.clientX;lastY=e.clientY}});lookzone.addEventListener('pointerup',()=>dragging=false);lookzone.addEventListener('pointercancel',()=>dragging=false);
+const stick=$('stick'),nub=$('nub');let stickId=null;stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);joy(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)joy(e)});function joy(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=43;if(len>max){dx=dx/len*max;dy=dy/len*max}nub.style.transform=`translate(${dx}px,${dy}px)`;move.x=dx/max;move.y=dy/max}function resetJoy(){stickId=null;nub.style.transform='';move={x:0,y:0}}stick.addEventListener('pointerup',resetJoy);stick.addEventListener('pointercancel',resetJoy);
+let keys={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='e')interact()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(started){let f=move.y, s=move.x;if(keys.w||keys.arrowup)f=-1;if(keys.s||keys.arrowdown)f=1;if(keys.a||keys.arrowleft)s=-1;if(keys.d||keys.arrowright)s=1;let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let v=forward.multiplyScalar(-f).add(right.multiplyScalar(s));if(v.length()>1)v.normalize();camera.position.addScaledVector(v,dt*3.6);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-8,8);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-8,8);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;}renderer.render(scene,camera)}animate();
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>
